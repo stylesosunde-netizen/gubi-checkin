@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Gubi Lab — Rider Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">GUBI<b>LAB</b><small>CHECK-IN</small></div>
+  <span id="demoBadge" class="demo-badge hidden">DEMO</span>
+  <div class="grow"></div>
+  <button id="langBtn" class="btn-sm btn-ghost">EN</button>
+  <button id="logoutBtn" class="btn-sm btn-ghost hidden" data-t="logout">Salir</button>
+</header>
+
+<!-- Login -->
+<section id="vLogin" class="wrap hidden">
+  <div class="card" style="margin-top:8vh">
+    <h1 data-t="hello">Hola, rider 👋</h1>
+    <p class="muted" data-t="loginHint">Entra con tu código y PIN de Gubi Lab.</p>
+    <form id="loginForm">
+      <label data-t="code">Código</label>
+      <input id="inCode" autocomplete="username" autocapitalize="characters" placeholder="R1" required>
+      <label>PIN</label>
+      <input id="inPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" required>
+      <div style="height:14px"></div>
+      <button class="btn-accent btn-big" type="submit" data-t="enter">Entrar</button>
+    </form>
+    <p id="demoHint" class="small muted hidden" style="margin-top:14px">Demo: <b>R1</b> / <b>1234</b></p>
+  </div>
+</section>
+
+<!-- Campaign picker -->
+<section id="vCampaigns" class="wrap hidden">
+  <h2 data-t="pickCampaign">Elige campaña</h2>
+  <div id="campaignList"></div>
+</section>
+
+<!-- Main -->
+<section id="vMain" class="wrap hidden">
+  <div class="row" style="margin-bottom:10px">
+    <div class="grow">
+      <div class="small muted" id="whoami"></div>
+      <h2 id="campName" style="margin:0"></h2>
+    </div>
+    <button id="switchCamp" class="btn-sm btn-ghost hidden" data-t="change">Cambiar</button>
+  </div>
+  <div id="riderMap"></div>
+  <div class="legend">
+    <span><i style="background:var(--accent)"></i><b data-t="lgMine">Tus puntos</b></span>
+    <span><i style="background:var(--ok)"></i><b data-t="lgDone">Hecho</b></span>
+    <span><i style="background:#666a80"></i><b data-t="lgOther">Otros</b></span>
+    <button id="locateBtn" class="btn-sm btn-ghost" style="margin-left:auto" data-t="whereAmI">📍 ¿Dónde estoy?</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stSent">0</b><span data-t="sent">Enviados</span></div>
+    <div class="stat"><b id="stOk">0</b><span data-t="verified">Verificados</span></div>
+    <div class="stat"><b id="stPay">€0</b><span data-t="earned">Ganado</span></div>
+  </div>
+  <button id="pasteBtn" class="btn-accent btn-big" data-t="pasted">📸 POSTER PEGADO</button>
+  <div style="height:8px"></div>
+  <button id="recheckBtn" class="btn-big" data-t="recheck">🔁 Revisión 48 h (sigue puesto)</button>
+  <input id="camInput" type="file" accept="image/*" capture="environment" class="hidden">
+
+  <div class="card" style="margin-top:16px">
+    <h2 data-t="myCheckins">Mis envíos</h2>
+    <div id="myList"></div>
+  </div>
+  <p class="small muted" style="margin-top:16px" data-t="privacy">Solo guardamos tu ubicación en el momento de hacer la foto. Nunca te seguimos.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/store.js"></script>
+<script src="js/rider.js"></script>
+</body>
+</html>

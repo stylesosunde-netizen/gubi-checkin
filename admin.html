@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Gubi Lab — Campaign Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="admin-layout">
+  <header class="topbar">
+    <div class="logo">GUBI<b>LAB</b><small>CONTROL</small></div>
+    <span id="demoBadge" class="demo-badge hidden">DEMO</span>
+    <div class="grow"></div>
+    <select id="campSel" class="hidden" style="width:auto;max-width:46vw;padding:8px 10px"></select>
+    <button id="newCampBtn" class="btn-sm hidden">+ Campaign</button>
+    <button id="logoutBtn" class="btn-sm btn-ghost hidden">Log out</button>
+  </header>
+
+  <nav class="tabs hidden" id="tabs">
+    <button data-tab="map" class="on">Map</button>
+    <button data-tab="checkins">Check-ins <span id="pendingCount" class="chip pending" style="margin-left:4px"></span></button>
+    <button data-tab="pay">Pay</button>
+    <button data-tab="riders">Riders</button>
+    <button data-tab="report">Client report</button>
+    <button data-tab="campaign">Campaign settings</button>
+  </nav>
+
+  <main>
+    <!-- Login -->
+    <section id="vLogin" class="wrap hidden">
+      <div class="card" style="margin-top:8vh">
+        <h1>Admin login</h1>
+        <form id="loginForm">
+          <label>Email</label><input id="inEmail" type="email" autocomplete="username" required>
+          <label>Password</label><input id="inPw" type="password" autocomplete="current-password" required>
+          <div style="height:14px"></div>
+          <button class="btn-accent btn-big" type="submit">Log in</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Map -->
+    <section id="p-map" class="pane hidden">
+      <div class="row" style="margin-bottom:10px">
+        <button id="addSpotBtn" class="btn-sm">➕ Add spots</button>
+        <select id="mapRider" style="width:auto;padding:7px 10px"></select>
+        <label class="check" style="margin:0"><input type="checkbox" id="showSpots" checked> Spots</label>
+        <label class="check" style="margin:0"><input type="checkbox" id="showCk" checked> Check-ins</label>
+        <div class="grow"></div>
+        <button id="refreshBtn" class="btn-sm btn-ghost">↻ Refresh</button>
+      </div>
+      <div id="addHint" class="small hidden" style="color:var(--accent);margin-bottom:8px">Tap the map to drop a spot. Tap “Add spots” again when you’re done.</div>
+      <div id="adminMap"></div>
+      <div class="legend">
+        <span><i style="border:2px solid var(--accent);border-radius:3px"></i>Spot (assigned)</span>
+        <span><i style="border:2px solid #666a80;border-radius:3px"></i>Spot (unassigned)</span>
+        <span><i style="background:var(--warn)"></i>Pending</span>
+        <span><i style="background:var(--pink)"></i>Flagged</span>
+        <span><i style="background:var(--ok)"></i>Verified</span>
+        <span><i style="background:var(--bad)"></i>Rejected</span>
+      </div>
+    </section>
+
+    <!-- Check-ins -->
+    <section id="p-checkins" class="pane hidden">
+      <div class="row" style="margin-bottom:12px">
+        <select id="fStatus" style="width:auto;padding:8px 10px">
+          <option value="pending">Pending</option><option value="">All</option><option value="verified">Verified</option><option value="rejected">Rejected</option>
+        </select>
+        <select id="fRider" style="width:auto;padding:8px 10px"></select>
+        <label class="check" style="margin:0"><input type="checkbox" id="fFlagged"> Flagged only</label>
+        <div class="grow"></div>
+        <button id="bulkVerify" class="btn-sm btn-ok">✓ Verify all clean pending</button>
+      </div>
+      <div id="ckGrid" class="grid-cards"></div>
+    </section>
+
+    <!-- Pay -->
+    <section id="p-pay" class="pane hidden">
+      <div class="row" style="margin-bottom:12px">
+        <h2 class="grow" style="margin:0">Pay sheet</h2>
+        <button id="csvPay" class="btn-sm">⬇ Pay CSV</button>
+        <button id="csvAll" class="btn-sm">⬇ All check-ins CSV</button>
+      </div>
+      <p class="small muted" id="payRule"></p>
+      <div class="card" style="overflow-x:auto"><table id="payTable"></table></div>
+    </section>
+
+    <!-- Riders -->
+    <section id="p-riders" class="pane hidden">
+      <div class="two-col">
+        <div class="card">
+          <h2>Add rider</h2>
+          <form id="riderForm">
+            <label>Name</label><input id="rName" required>
+            <div class="two-col">
+              <div><label>Code</label><input id="rCode" placeholder="R3" autocapitalize="characters" required></div>
+              <div><label>PIN</label><input id="rPin" inputmode="numeric" placeholder="4+ digits" minlength="4" required></div>
+            </div>
+            <div style="height:12px"></div>
+            <button class="btn-accent" type="submit">Add rider</button>
+          </form>
+          <p class="small muted">Riders log in at the main page with code + PIN. Send them the link and their PIN privately.</p>
+        </div>
+        <div class="card" style="overflow-x:auto">
+          <h2>Riders</h2>
+          <table id="riderTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Report -->
+    <section id="p-report" class="pane hidden">
+      <div class="row no-print" style="margin-bottom:12px">
+        <p class="small muted grow" style="margin:0">Verified posters only. Print → “Save as PDF” to send it to the client.</p>
+        <button id="printBtn" class="btn-sm btn-accent">🖨 Print / PDF</button>
+      </div>
+      <div class="report" id="reportBox"></div>
+    </section>
+
+    <!-- Campaign -->
+    <section id="p-campaign" class="pane hidden">
+      <div class="card" style="max-width:620px">
+        <h2 id="campFormTitle">Campaign</h2>
+        <form id="campForm">
+          <label>Name</label><input id="cName" required placeholder="Afrikaldia 2027 posters">
+          <label>Client</label><input id="cClient" placeholder="Event organiser">
+          <div class="two-col">
+            <div><label>Starts</label><input id="cStart" type="date"></div>
+            <div><label>Ends</label><input id="cEnd" type="date"></div>
+          </div>
+          <div class="two-col">
+            <div><label>Pay per verified poster</label><input id="cPay" type="number" step="0.05" min="0" value="1"></div>
+            <div><label>Bonus per verified 48h re-check</label><input id="cBonus" type="number" step="0.05" min="0" value="0.5"></div>
+          </div>
+          <label>Max distance from spot (metres) before it's flagged</label><input id="cDist" type="number" min="10" value="75">
+          <label class="check" style="margin-top:14px"><input type="checkbox" id="cActive" checked> Active (riders can see it and send check-ins)</label>
+          <div style="height:14px"></div>
+          <div class="row">
+            <button class="btn-accent" type="submit">Save campaign</button>
+            <button type="button" id="delCampBtn" class="btn-bad">Delete campaign…</button>
+          </div>
+          <div id="delConfirm" class="hidden" style="margin-top:10px">
+            <p class="small" style="color:var(--bad)">This deletes the campaign, its spots and all check-ins. Photos stay in storage.</p>
+            <button type="button" id="delCampYes" class="btn-bad btn-sm">Yes, delete it</button>
+            <button type="button" id="delCampNo" class="btn-sm btn-ghost">Cancel</button>
+          </div>
+        </form>
+      </div>
+      <div id="demoReset" class="card hidden" style="max-width:620px;margin-top:12px">
+        <h2>Demo data</h2>
+        <p class="small muted">Demo mode keeps everything in this browser only. Reset to start fresh.</p>
+        <button id="resetDemoBtn" class="btn-bad btn-sm">Reset demo</button>
+      </div>
+    </section>
+
+    <section id="vEmpty" class="wrap hidden">
+      <div class="card" style="margin-top:6vh"><h2>No campaigns yet</h2><p class="muted">Create your first campaign to start adding spots.</p>
+        <button class="btn-accent" id="firstCampBtn">+ New campaign</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
