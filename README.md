@@ -2,8 +2,10 @@
 
 Proof-of-work app for poster campaigns. Riders take each photo **inside the app**, so GPS location and time are recorded at the moment of capture. Old gallery photos, WhatsApp-stripped metadata and reused shots get caught.
 
-- `index.html`: **rider app** (ES/EN). Log in with code + PIN, see your spots on the map, tap **POSTER PEGADO**, take the photo, send.
-- `admin.html`: **your control room**. Campaigns, spots on a map, riders, review check-ins, pay sheet, client report.
+- `index.html`: **rider app** (ES/EN). Log in with code + PIN, tap **POSTER PEGADO**, take the photo, send. Riders see their own posters numbered on a map and can tap any photo to view it.
+- `admin.html`: **your control room**. Pick a rider on the Map to follow their route (posters numbered in order, count, time span, distance). Also: review check-ins, riders, pay sheet, client report.
+
+**Free roam is the default:** riders paste wherever they find a good spot, and the GPS location is saved automatically with each photo. Planned spots are optional (Map → Plan spots).
 
 ## Automatic flags (shown in pink)
 | Flag | Meaning |

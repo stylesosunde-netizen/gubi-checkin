@@ -181,11 +181,14 @@ begin
   return v_id;
 end $$;
 
-create or replace function public.rider_checkins(p_code text, p_pin text, p_campaign uuid)
+drop function if exists public.rider_checkins(text, text, uuid);
+create function public.rider_checkins(p_code text, p_pin text, p_campaign uuid)
 returns table (id uuid, spot_id uuid, kind text, poster_code text, status text,
-               flags text[], distance_m float8, created_at timestamptz)
+               flags text[], distance_m float8, created_at timestamptz,
+               photo_path text, lat float8, lng float8)
 language sql stable security definer set search_path = public, extensions as $$
-  select k.id, k.spot_id, k.kind, k.poster_code, k.status, k.flags, k.distance_m, k.created_at
+  select k.id, k.spot_id, k.kind, k.poster_code, k.status, k.flags, k.distance_m, k.created_at,
+         k.photo_path, k.lat, k.lng
   from public.checkins k join public.riders r on r.id = k.rider_id
   where r.code = upper(trim(p_code)) and r.active
     and r.pin_hash = extensions.crypt(p_pin, r.pin_hash)

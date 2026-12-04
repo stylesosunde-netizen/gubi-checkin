@@ -57,7 +57,7 @@
 
   // ---------------------------------------------------------------- DEMO
   function demoStore() {
-    const KEY = "gt_demo_v1";
+    const KEY = "gt_demo_v2";
     const urlCache = {};
     const idb = new Promise((res, rej) => {
       const r = indexedDB.open("gt_demo_photos", 1);
@@ -71,17 +71,13 @@
       try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return d; } catch {}
       const cid = GT.uid(), r1 = GT.uid(), r2 = GT.uid();
       const d = {
-        campaigns: [{ id: cid, name: "Demo — Festival posters", client: "Demo client", starts_on: null, ends_on: null,
+        campaigns: [{ id: cid, name: "Demo — Festival posters (free roam)", client: "Demo client", starts_on: null, ends_on: null,
           pay_per_poster: 1.5, bonus_48h: 0.5, max_distance_m: 75, active: true, created_at: new Date().toISOString() }],
         riders: [
           { id: r1, name: "Demo Rider 1", code: "R1", pin: "1234", active: true },
           { id: r2, name: "Demo Rider 2", code: "R2", pin: "1234", active: true },
         ],
-        spots: [
-          ["Plaza Corazón de María", 43.2556, -2.9268, r1], ["Calle San Francisco", 43.2577, -2.9262, r1],
-          ["Puente de la Ribera", 43.2577, -2.9233, r1], ["Plaza Nueva", 43.2596, -2.9235, r2],
-          ["Abando — Plaza Circular", 43.2627, -2.9258, r2], ["Bilbao La Vieja — Calle Dos de Mayo", 43.2559, -2.9235, r2],
-        ].map(([name, lat, lng, ar]) => ({ id: GT.uid(), campaign_id: cid, name, lat, lng, assigned_rider: ar, created_at: new Date().toISOString() })),
+        spots: [], // free roam by default; spots can be added later in admin
         checkins: [],
       };
       save(d); return d;

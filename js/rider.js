@@ -81,11 +81,13 @@
     if (!state.map) {
       state.map = L.map("riderMap", { zoomControl: false }).setView(GT.BILBAO, 15);
       GT.tiles(state.map); state.layer = L.layerGroup().addTo(state.map);
+      state.map.on("popupopen", (e) => loadPhotos(e.popup.getElement()));
     }
     state.spots = await S.spots(c.id);
     await refreshMine();
-    const pts = state.spots.filter((s) => s.assigned_rider === state.rider.id);
-    const fit = (pts.length ? pts : state.spots).map((s) => [s.lat, s.lng]);
+    const minePts = state.mine.filter((k) => k.lat != null).map((k) => [k.lat, k.lng]);
+    const pts = state.spots.filter((s) => s.assigned_rider === state.rider.id).map((s) => [s.lat, s.lng]);
+    const fit = minePts.length ? minePts : pts.length ? pts : state.spots.map((s) => [s.lat, s.lng]);
     if (fit.length) state.map.fitBounds(fit, { padding: [30, 30], maxZoom: 17 });
     setTimeout(() => state.map.invalidateSize(), 50);
   }
@@ -96,16 +98,36 @@
     renderMap(); renderMine();
   }
 
-  const pinIcon = (cls) => L.divIcon({ className: "", html: `<div class="pin ${cls}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+  const pinIcon = (cls, size = 22, label = "") => L.divIcon({ className: "", html: `<div class="pin ${cls}" style="width:${size}px;height:${size}px">${label}</div>`, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
+  const stLabel = () => ({ pending: t("pending"), verified: t("verifiedS"), rejected: t("rejected") });
+  const spotName = (id) => state.spots.find((s) => s.id === id)?.name || "";
 
   function renderMap() {
     state.layer.clearLayers();
+    // planned spots (only if the campaign has any)
     const done = new Set(state.mine.filter((k) => k.kind === "paste" && k.status !== "rejected").map((k) => k.spot_id));
     for (const s of state.spots) {
       const cls = done.has(s.id) ? "spot done" : s.assigned_rider === state.rider.id ? "spot mine" : "spot other";
-      L.marker([s.lat, s.lng], { icon: pinIcon(cls) }).addTo(state.layer)
-        .bindPopup(`<b>${GT.esc(s.name)}</b><div class="small muted">${done.has(s.id) ? "✓ " + t("lgDone") : ""}</div>`);
+      L.marker([s.lat, s.lng], { icon: pinIcon(cls) }).addTo(state.layer).bindPopup(`<b>${GT.esc(s.name)}</b>`);
     }
+    // my posters, numbered in the order I pasted them
+    const mine = state.mine.filter((k) => k.lat != null).slice().reverse();
+    if (mine.length > 1) L.polyline(mine.map((k) => [k.lat, k.lng]), { color: "#c8ff2e", weight: 2, opacity: .6, dashArray: "4 6" }).addTo(state.layer);
+    mine.forEach((k, i) => {
+      L.marker([k.lat, k.lng], { icon: pinIcon("num " + k.status, 24, i + 1), zIndexOffset: 500 }).addTo(state.layer)
+        .bindPopup(`<div data-ck="${k.id}"><img data-photo="${GT.esc(k.photo_path)}" alt="" style="min-height:100px;background:#000;cursor:zoom-in">
+          <b>#${i + 1}</b> · ${GT.fmtTime(k.created_at)} <span class="chip ${k.status}">${stLabel()[k.status]}</span></div>`, { minWidth: 200 });
+    });
+    $("legendItems").innerHTML =
+      `<span><i style="background:var(--warn)"></i>${t("pending")}</span> <span><i style="background:var(--ok)"></i>${t("verifiedS")}</span>` +
+      (state.spots.length ? ` <span><i style="border:2px solid var(--accent);border-radius:3px"></i>${t("lgMine")}</span>` : "");
+  }
+
+  async function loadPhotos(root) {
+    root.querySelectorAll("img[data-photo]").forEach(async (img) => {
+      if (!img.getAttribute("src")) img.src = await S.photoUrl(img.dataset.photo);
+      img.onclick = (e) => { e.stopPropagation(); GT.lightbox(img.src, img.dataset.cap || ""); };
+    });
   }
 
   function renderMine() {
@@ -113,17 +135,24 @@
     const ok = mine.filter((k) => k.status === "verified");
     const pay = ok.filter((k) => k.kind === "paste").length * c.pay_per_poster + ok.filter((k) => k.kind === "recheck").length * c.bonus_48h;
     $("stSent").textContent = mine.length; $("stOk").textContent = ok.length; $("stPay").textContent = GT.money(pay);
-    const spotName = (id) => state.spots.find((s) => s.id === id)?.name || "—";
-    const st = { pending: t("pending"), verified: t("verifiedS"), rejected: t("rejected") };
-    $("myList").innerHTML = mine.length ? mine.map((k) => `
-      <div class="list-item">
+    const n = mine.length;
+    $("myList").innerHTML = n ? mine.map((k, i) => `
+      <div class="list-item" data-ck="${k.id}">
+        <img class="thumb" data-photo="${GT.esc(k.photo_path || "")}" data-cap="#${n - i} · ${GT.esc(GT.fmtTime(k.created_at))}" alt="">
         <div class="grow">
-          <div><b>${GT.esc(spotName(k.spot_id))}</b> ${k.poster_code ? `<span class="small muted">· ${GT.esc(k.poster_code)}</span>` : ""}</div>
-          <div class="small muted">${GT.fmtTime(k.created_at)} · ${k.kind === "recheck" ? t("recheckK") : t("paste")} · ${GT.fmtDist(k.distance_m)}</div>
+          <div><b>#${n - i}</b> ${spotName(k.spot_id) ? `· ${GT.esc(spotName(k.spot_id))}` : ""} ${k.poster_code ? `<span class="small muted">· ${GT.esc(k.poster_code)}</span>` : ""}</div>
+          <div class="small muted">${GT.fmtTime(k.created_at)} · ${k.kind === "recheck" ? t("recheckK") : t("paste")}</div>
           ${(k.flags || []).map((f) => `<span class="chip flag">${GT.esc(GT.FLAGS[f]?.[lang] || f)}</span>`).join(" ")}
         </div>
-        <span class="chip ${k.status}">${st[k.status]}</span>
+        <span class="chip ${k.status}">${stLabel()[k.status]}</span>
       </div>`).join("") : `<p class="muted">${t("empty")}</p>`;
+    loadPhotos($("myList"));
+    // tapping the row (not the photo) shows it on the map
+    $("myList").querySelectorAll(".list-item").forEach((row) => (row.onclick = () => {
+      const k = state.mine.find((x) => x.id === row.dataset.ck); if (!k || k.lat == null) return;
+      state.map.setView([k.lat, k.lng], 18); window.scrollTo({ top: $("riderMap").offsetTop - 80, behavior: "smooth" });
+      state.layer.eachLayer((m) => { if (m.getPopup && m.getPopup() && String(m.getPopup().getContent()).includes(k.id)) m.openPopup(); });
+    }));
   }
 
   // ---------- where am I ----------
@@ -167,8 +196,8 @@
       <h2>${state.kind === "recheck" ? t("kindRecheck") : t("kindPaste")}</h2>
       <img class="preview" src="${previewUrl}" alt="">
       <p class="small" style="color:${has ? "var(--ok)" : "var(--warn)"}">${has ? t("gpsOk", d.pos.accuracy) : t("gpsNo")}</p>
-      <label>${t("spot")}</label>
-      <select id="rvSpot">${sorted.length ? sorted.map((x, i) => `<option value="${x.s.id}">${GT.esc(x.s.name)}${x.d != null ? ` — ${GT.fmtDist(x.d)}` : ""}${i === 0 && has ? ` (${t("nearest")})` : ""}</option>`).join("") : `<option value="">${t("noSpots")}</option>`}</select>
+      <div class="${sorted.length ? "" : "hidden"}"><label>${t("spot")}</label>
+      <select id="rvSpot">${sorted.length ? sorted.map((x, i) => `<option value="${x.s.id}">${GT.esc(x.s.name)}${x.d != null ? ` — ${GT.fmtDist(x.d)}` : ""}${i === 0 && has ? ` (${t("nearest")})` : ""}</option>`).join("") : `<option value="">—</option>`}</select></div>
       <div id="rvWarn"></div>
       <label>${t("posterCode")}</label>
       <input id="rvCode" placeholder="${GT.esc(state.rider.code)}-07" autocapitalize="characters">

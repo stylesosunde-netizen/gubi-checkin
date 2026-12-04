@@ -49,22 +49,25 @@
     <!-- Map -->
     <section id="p-map" class="pane hidden">
       <div class="row" style="margin-bottom:10px">
-        <button id="addSpotBtn" class="btn-sm">➕ Add spots</button>
+        <button id="addSpotBtn" class="btn-sm btn-ghost">➕ Plan spots</button>
         <select id="mapRider" style="width:auto;padding:7px 10px"></select>
+        <select id="mapDay" style="width:auto;padding:7px 10px">
+          <option value="">All time</option><option value="today">Today</option><option value="7">Last 7 days</option>
+        </select>
         <label class="check" style="margin:0"><input type="checkbox" id="showSpots" checked> Spots</label>
         <label class="check" style="margin:0"><input type="checkbox" id="showCk" checked> Check-ins</label>
         <div class="grow"></div>
         <button id="refreshBtn" class="btn-sm btn-ghost">↻ Refresh</button>
       </div>
-      <div id="addHint" class="small hidden" style="color:var(--accent);margin-bottom:8px">Tap the map to drop a spot. Tap “Add spots” again when you’re done.</div>
+      <div id="mapSummary" class="map-summary"></div>
+      <div id="addHint" class="small hidden" style="color:var(--accent);margin-bottom:8px">Optional: tap the map to drop planned spots. Tap “Plan spots” again when you’re done.</div>
       <div id="adminMap"></div>
       <div class="legend">
-        <span><i style="border:2px solid var(--accent);border-radius:3px"></i>Spot (assigned)</span>
-        <span><i style="border:2px solid #666a80;border-radius:3px"></i>Spot (unassigned)</span>
         <span><i style="background:var(--warn)"></i>Pending</span>
         <span><i style="background:var(--pink)"></i>Flagged</span>
         <span><i style="background:var(--ok)"></i>Verified</span>
         <span><i style="background:var(--bad)"></i>Rejected</span>
+        <span>Pick a rider to see their route, numbered in order.</span>
       </div>
     </section>
 

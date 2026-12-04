@@ -128,5 +128,12 @@
     }).addTo(map);
   };
 
+  GT.lightbox = function (src, caption = "") {
+    if (!src) return;
+    const lb = document.createElement("div"); lb.className = "lightbox";
+    lb.innerHTML = `<figure style="margin:0;text-align:center"><img src="${src}" alt="">${caption ? `<figcaption class="small" style="color:#ccc;margin-top:8px">${GT.esc(caption)}</figcaption>` : ""}</figure>`;
+    lb.onclick = () => lb.remove(); document.body.appendChild(lb);
+  };
+
   GT.BILBAO = [43.2569, -2.9236];
 })();

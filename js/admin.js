@@ -64,7 +64,7 @@
   }
   async function refresh() { try { await loadCampaignData(); setTab(st.tab); } catch (e) { fail(e); } }
   $("refreshBtn").onclick = refresh;
-  setInterval(() => { if (st.camp && (st.tab === "map" || st.tab === "checkins") && document.visibilityState === "visible" && !document.querySelector(".leaflet-popup")) refresh(); }, 45000);
+  setInterval(() => { if (st.camp && (st.tab === "map" || st.tab === "checkins") && document.visibilityState === "visible" && !document.querySelector(".leaflet-popup") && !document.querySelector(".lightbox")) refresh(); }, 20000);
 
   // ---------- map ----------
   function ensureMap() {
@@ -81,7 +81,14 @@
     $("addSpotBtn").classList.toggle("btn-accent", st.adding); $("addHint").classList.toggle("hidden", !st.adding);
     $("adminMap").classList.toggle("adding", st.adding);
   };
-  ["mapRider", "showSpots", "showCk"].forEach((id) => ($(id).onchange = renderMap));
+  ["mapRider", "mapDay", "showSpots", "showCk"].forEach((id) => ($(id).onchange = () => { st._fitted = null; renderMap(); }));
+
+  function dayOk(k) {
+    const d = $("mapDay").value; if (!d) return true;
+    const t = new Date(k.created_at);
+    if (d === "today") return t.toDateString() === new Date().toDateString();
+    return Date.now() - t < +d * 864e5;
+  }
 
   function renderMap() {
     ensureMap(); setTimeout(() => st.map.invalidateSize(), 30);
@@ -93,18 +100,37 @@
       L.marker([s.lat, s.lng], { icon: pinIcon("spot " + (n ? "done" : s.assigned_rider ? "mine" : "other"), 24) }).addTo(st.spotLayer)
         .bindPopup(spotPopup(s, n));
     }
-    if ($("showCk").checked) for (const k of st.checkins) {
-      if (rf && k.rider_id !== rf) continue;
-      if (k.lat == null) continue;
-      const m = L.marker([k.lat, k.lng], { icon: pinIcon(ckClass(k), 14), zIndexOffset: 500 }).addTo(st.ckLayer).bindPopup(ckPopup(k), { minWidth: 240 });
-      m._ckId = k.id;
-      const s = st.spots.find((x) => x.id === k.spot_id);
-      if (s && (k.flags || []).includes("far_from_spot")) L.polyline([[k.lat, k.lng], [s.lat, s.lng]], { color: "#ff3d8b", weight: 2, dashArray: "4 6" }).addTo(st.ckLayer);
+    const list = st.checkins.filter((k) => (!rf || k.rider_id === rf) && dayOk(k))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const withGps = list.filter((k) => k.lat != null);
+    if ($("showCk").checked) {
+      // one rider selected → show their route, numbered in the order they pasted
+      if (rf && withGps.length > 1) L.polyline(withGps.map((k) => [k.lat, k.lng]), { color: "#c8ff2e", weight: 3, opacity: .7, dashArray: "6 6" }).addTo(st.ckLayer);
+      withGps.forEach((k, i) => {
+        const icon = rf ? pinIcon("num " + ckClass(k), 24).options.html.replace("></div>", `>${i + 1}</div>`) : null;
+        const m = L.marker([k.lat, k.lng], {
+          icon: rf ? L.divIcon({ className: "", html: icon, iconSize: [24, 24], iconAnchor: [12, 12] }) : pinIcon(ckClass(k), 14),
+          zIndexOffset: 500,
+        }).addTo(st.ckLayer).bindPopup(ckPopup(k, rf ? i + 1 : null), { minWidth: 240 });
+        m._ckId = k.id;
+        const s = st.spots.find((x) => x.id === k.spot_id);
+        if (s && (k.flags || []).includes("far_from_spot")) L.polyline([[k.lat, k.lng], [s.lat, s.lng]], { color: "#ff3d8b", weight: 2, dashArray: "4 6" }).addTo(st.ckLayer);
+      });
     }
-    if (st._fitted !== st.camp.id) {
-      const pts = st.spots.map((s) => [s.lat, s.lng]).concat(st.checkins.filter((k) => k.lat != null).map((k) => [k.lat, k.lng]));
+    // summary
+    const posters = list.filter((k) => k.kind === "paste"), riders = new Set(list.map((k) => k.rider_id));
+    let route = 0; for (let i = 1; i < withGps.length; i++) route += GT.distanceM(withGps[i - 1].lat, withGps[i - 1].lng, withGps[i].lat, withGps[i].lng);
+    const first = list[0], last = list[list.length - 1];
+    $("mapSummary").innerHTML = `
+      <div class="stat"><b>${posters.length}</b><span>posters</span></div>
+      <div class="stat"><b>${list.filter((k) => k.status === "verified").length}</b><span>verified</span></div>
+      ${rf ? "" : `<div class="stat"><b>${riders.size}</b><span>riders</span></div>`}
+      ${first ? `<div class="stat"><b>${new Date(first.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}–${new Date(last.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</b><span>${first.created_at.slice(0, 10) === last.created_at.slice(0, 10) ? "" : "first → last"}</span></div>` : ""}
+      ${rf && route ? `<div class="stat"><b>${GT.fmtDist(route)}</b><span>route</span></div>` : ""}`;
+    if (st._fitted !== st.camp.id + rf + $("mapDay").value) {
+      const pts = withGps.map((k) => [k.lat, k.lng]).concat(rf ? [] : st.spots.map((s) => [s.lat, s.lng]));
       if (pts.length) st.map.fitBounds(pts, { padding: [40, 40], maxZoom: 17 });
-      st._fitted = st.camp.id;
+      st._fitted = st.camp.id + rf + $("mapDay").value;
     }
   }
 
@@ -117,8 +143,8 @@
       <div class="row" style="margin-top:8px"><button class="btn-sm btn-accent" data-act="saveSpot">Save</button><button class="btn-sm btn-bad" data-act="delSpot">Delete</button></div>
     </div>`;
   }
-  function ckPopup(k) {
-    return `<div data-ck="${k.id}">
+  function ckPopup(k, num) {
+    return `<div data-ck="${k.id}">${num ? `<div style="font-family:var(--display);font-weight:700;margin-bottom:4px">#${num}</div>` : ""}
       <img data-photo="${esc(k.photo_path)}" alt="" style="min-height:120px;background:#000">
       <div><b>${esc(riderCode(k.rider_id))} · ${esc(riderName(k.rider_id))}</b></div>
       <div class="small muted">${k.kind === "recheck" ? "48h re-check" : "Pasted"} · ${GT.fmtTime(k.created_at)}</div>
@@ -162,10 +188,7 @@
     }));
   }
 
-  function lightbox(src) {
-    const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img src="${src}" alt="">`;
-    lb.onclick = () => lb.remove(); document.body.appendChild(lb);
-  }
+  const lightbox = (src) => GT.lightbox(src);
 
   // ---------- check-ins grid ----------
   ["fStatus", "fRider", "fFlagged"].forEach((id) => ($(id).onchange = renderCheckins));
@@ -275,13 +298,13 @@
       <div style="color:#555">${esc(c.client || "")}${dates ? " · " + esc(dates) : ""}</div>
       <div class="kpis">
         <div class="kpi"><b>${posters.length}</b><span>Posters placed</span></div>
-        <div class="kpi"><b>${spotsCovered}/${st.spots.length}</b><span>Spots covered</span></div>
+        ${st.spots.length ? `<div class="kpi"><b>${spotsCovered}/${st.spots.length}</b><span>Spots covered</span></div>` : `<div class="kpi"><b>${posters.filter((k) => k.lat != null).length}</b><span>With GPS proof</span></div>`}
         <div class="kpi"><b>${rechecks.length}</b><span>Still up after 48h</span></div>
         <div class="kpi"><b>${riders}</b><span>Riders on the street</span></div>
       </div>
       <div id="reportMap"></div>
       <h2 style="color:#111">Photo proof</h2>
-      <div class="photos">${posters.map((k) => `<figure><img data-photo="${esc(k.photo_path)}" alt=""><figcaption><b>${esc(spotName(k.spot_id))}</b><br>${GT.fmtTime(k.created_at)}${k.poster_code ? " · " + esc(k.poster_code) : ""}</figcaption></figure>`).join("") || '<p style="color:#666">No verified posters yet.</p>'}</div>
+      <div class="photos">${posters.map((k) => `<figure><img data-photo="${esc(k.photo_path)}" alt=""><figcaption><b>${esc(spotName(k.spot_id) === "—" ? GT.fmtTime(k.created_at) : spotName(k.spot_id))}</b><br>${GT.fmtTime(k.created_at)}${k.poster_code ? " · " + esc(k.poster_code) : ""}</figcaption></figure>`).join("") || '<p style="color:#666">No verified posters yet.</p>'}</div>
       <p class="small" style="color:#777;margin-top:18px">Every photo was taken in the Gubi Lab app with GPS location and time recorded at capture, then checked by our team.</p>`;
     $("reportBox").querySelectorAll("img[data-photo]").forEach(async (img) => (img.src = await S.photoUrl(img.dataset.photo)));
     if (st.reportMap) { st.reportMap.remove(); st.reportMap = null; }

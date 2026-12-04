@@ -55,21 +55,18 @@
     </div>
     <button id="switchCamp" class="btn-sm btn-ghost hidden" data-t="change">Cambiar</button>
   </div>
-  <div id="riderMap"></div>
-  <div class="legend">
-    <span><i style="background:var(--accent)"></i><b data-t="lgMine">Tus puntos</b></span>
-    <span><i style="background:var(--ok)"></i><b data-t="lgDone">Hecho</b></span>
-    <span><i style="background:#666a80"></i><b data-t="lgOther">Otros</b></span>
-    <button id="locateBtn" class="btn-sm btn-ghost" style="margin-left:auto" data-t="whereAmI">📍 ¿Dónde estoy?</button>
-  </div>
+  <button id="pasteBtn" class="btn-accent btn-big" data-t="pasted">📸 POSTER PEGADO</button>
   <div class="stats">
     <div class="stat"><b id="stSent">0</b><span data-t="sent">Enviados</span></div>
     <div class="stat"><b id="stOk">0</b><span data-t="verified">Verificados</span></div>
     <div class="stat"><b id="stPay">€0</b><span data-t="earned">Ganado</span></div>
   </div>
-  <button id="pasteBtn" class="btn-accent btn-big" data-t="pasted">📸 POSTER PEGADO</button>
-  <div style="height:8px"></div>
-  <button id="recheckBtn" class="btn-big" data-t="recheck">🔁 Revisión 48 h (sigue puesto)</button>
+  <div id="riderMap"></div>
+  <div class="legend">
+    <span id="legendItems"></span>
+    <button id="locateBtn" class="btn-sm btn-ghost" style="margin-left:auto" data-t="whereAmI">📍 ¿Dónde estoy?</button>
+  </div>
+  <button id="recheckBtn" class="btn-sm btn-ghost" style="width:100%" data-t="recheck">🔁 Revisión 48 h (sigue puesto)</button>
   <input id="camInput" type="file" accept="image/*" capture="environment" class="hidden">
 
   <div class="card" style="margin-top:16px">
